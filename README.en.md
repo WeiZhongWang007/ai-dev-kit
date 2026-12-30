@@ -110,6 +110,10 @@ ai-dev-kit status --all
   claude --plugin-dir /path/to/ai-dev-kit
   ```
 - **Codex**: `.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json`
+- **Orca Sidebar Panel (Optional)**: self-contained `orca-plugin/` that displays `.ai-kit/` task progress, gates, AC coverage, and multi-repo Git state right in Orca's sidebar (not required for using `ai-dev-kit`):
+  ```bash
+  orca plugin install /path/to/ai-dev-kit/orca-plugin
+  ```
 
 > Even without `npm link`, all 6 bundled skills automatically fall back to running `node <plugin-root>/bin/ai-dev-kit.mjs`.
 

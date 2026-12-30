@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "ai-dev-kit-progress",
+  "name": "AI Dev Kit",
+  "version": "0.3.0",
+  "description": "Sidebar workflow progress panel for ai-dev-kit (.ai-kit/ tasks, gates, AC coverage, and multi-repo Git status).",
+  "engines": {
+    "orca": ">=1.4.247"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "ai-dev-kit-progress",
+        "title": "AI Dev Kit",
+        "icon": "activity",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "events": [
+      {
+        "on": "workspace.changed"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:read"
+    }
+  ]
+}

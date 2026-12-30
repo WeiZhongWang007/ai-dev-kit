@@ -18,6 +18,7 @@
     "templates/",
     "tools/",
     "assets/",
+    "orca-plugin/",
     ".claude-plugin/",
     ".codex-plugin/",
     ".antigravity-plugin/",

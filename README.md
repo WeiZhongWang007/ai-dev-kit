@@ -142,6 +142,14 @@ claude --plugin-dir /path/to/ai-dev-kit
 
 仓库已内置 `.codex-plugin/plugin.json` 与 `.agents/plugins/marketplace.json`，可直接作为本地插件目录加载，或在 `~/.codex` 中引用 `skills/` 与 `hooks/git-guard.mjs`。
 
+### Orca 侧边栏进度面板（可选）
+
+如果你使用 Orca 客户端，仓库还提供完全可选、自包含的 `orca-plugin/` 侧边栏插件（实时读取 `.ai-kit/` 显示关口进度、AC 完成度、多仓状态与阻塞项，**不使用 Orca 完全不影响套件任何功能**）：
+
+```bash
+orca plugin install /path/to/ai-dev-kit/orca-plugin
+```
+
 ---
 
 ## CLI 命令一览
