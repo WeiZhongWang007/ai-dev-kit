@@ -150,10 +150,11 @@ claude --plugin-dir /path/to/ai-dev-kit
 |-|-|
 | `ai-dev-kit init [--preset solo\|team] [--lang en\|zh]` | 初始化 `.ai-kit/kit.config.json`、`repos/default.md` 与 `AGENTS.md`（支持中英模板） |
 | `ai-dev-kit new <id> --title "<title>" [--tier small\|medium\|large]` | 创建任务目录（自动按分级生成 `goal.md`、`plan.md`、`progress.md`） |
-| `ai-dev-kit status [id\|path] [--all] [--json]` | 诊断当前步骤、关口状态、AC 完成度、阻塞项，并生成下一会话接力提示词 |
+| `ai-dev-kit status [id\|path] [--all] [--json] [--html [file]]` | 诊断步骤、关口、AC 进度与多仓 Git 状态；`--html` 一键导出零依赖单文件可视化看板 |
 | `ai-dev-kit check [id\|path] [--stage auto\|kickoff\|plan\|verify\|all] [--json]` | 硬校验占位符、关口顺序、AC 一一对应关系与验证结果（失败返回退出码 `1`） |
 | `ai-dev-kit card [id\|path] --gate <kickoff\|plan\|pr\|verify\|preprod>` | 输出带自动核算（含 `verify` 五问自查）的 Markdown 关口审核卡 |
 | `ai-dev-kit gate [id\|path] --gate <g> --result <pass\|reject> --approver "<name>"` | 校验前置条件、自动写入关口记录并推进 `progress.md` 交接头 |
+| `ai-dev-kit upgrade-tier [id\|path] --to <medium\|large> [--reason "..."]` | 任务中途变复杂时一键升档：更新 `goal.md`、自动生成带 AC 的 `plan.md` 并记入变更记录 |
 | `ai-dev-kit doctor [--json]` | 检查 Node、Git、可选 `gh`/`glab`、项目配置及已安装的 AI 宿主环境 |
 
 > **零配置兜底**：即使未执行 `npm link`，所有内置 Skill 也会在找不到全局 `ai-dev-kit` 时自动降级调用插件目录的 `node <kit-root>/bin/ai-dev-kit.mjs`。

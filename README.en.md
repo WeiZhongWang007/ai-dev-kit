@@ -121,10 +121,11 @@ ai-dev-kit status --all
 |-|-|
 | `ai-dev-kit init [--preset solo\|team] [--lang en\|zh]` | Initialize `.ai-kit/kit.config.json`, `repos/default.md`, and `AGENTS.md` |
 | `ai-dev-kit new <id> --title "<title>" [--tier small\|medium\|large]` | Create a task folder (`goal.md`, `progress.md`, and `plan.md` when needed) |
-| `ai-dev-kit status [id\|path] [--all] [--json]` | Show inferred step, gate status, AC summary, blockers, and next-session prompt |
+| `ai-dev-kit status [id\|path] [--all] [--json] [--html [file]]` | Show step, gates, AC summary, multi-repo Git state, or export a standalone HTML dashboard (`--html`) |
 | `ai-dev-kit check [id\|path] [--stage auto\|kickoff\|plan\|verify\|all]` | Hard-validate placeholders, gate ordering, and AC verification coverage |
 | `ai-dev-kit card [id\|path] --gate <kickoff\|plan\|pr\|verify\|preprod>` | Render a Markdown Gate Review Card (with auto-computed 5-point self-check for `verify`) |
 | `ai-dev-kit gate [id\|path] --gate <g> --result <pass\|reject> --approver "<name>"` | Validate prerequisites, append Gate Log row, and advance Handoff Header |
+| `ai-dev-kit upgrade-tier [id\|path] --to <medium\|large> [--reason "..."]` | Upgrade task tier mid-flight, scaffold `plan.md` with existing ACs, and append Change Log |
 | `ai-dev-kit doctor [--json]` | Check Node, Git, optional `gh`/`glab`, workspace config, and detected AI hosts |
 
 ---

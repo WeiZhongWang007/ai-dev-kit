@@ -32,6 +32,8 @@ Execute implementation cleanly on a feature branch, backed by real tests and tra
 3. **Handle Mid-Flight Changes Transparently**
    - If you discover a needed change to scope, public contracts, architecture, or impacted repos:
      - **Stop** and present a short Change Confirmation summary to the user.
+     - If a `small` task grows in complexity/risk (or `medium` touches money/permissions/migrations), run:
+       `ai-dev-kit upgrade-tier <task-id> --to <medium|large> --reason "<reason>"`
      - Update `goal.md` / `plan.md` first, log a row in `progress.md` (`## Change Log`), and re-confirm Gate `plan` if architecture or shared contracts changed.
 
 4. **Run Real Self-Tests**

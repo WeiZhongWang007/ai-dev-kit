@@ -35,11 +35,12 @@ export const PRESETS = {
 };
 
 export const DEFAULT_CONFIG = {
-  version: '0.2.0',
+  version: '0.3.0',
   preset: 'solo',
   mode: 'embedded',
   lang: 'en',
   docsDir: '.ai-kit',
+  repos: {},
   git: {
     provider: 'github',
     baseBranches: ['main', 'master', 'release', 'preprod'],
@@ -175,6 +176,90 @@ export function getGitInfo(cwd = process.cwd()) {
   } catch {
     return { isGitRepo: false, branch: null, commit: null };
   }
+}
+
+export function getRepoGitStatus(repoDir) {
+  const resolved = path.resolve(repoDir);
+  if (!fs.existsSync(resolved)) {
+    return { path: resolved, exists: false, isGitRepo: false, branch: null, commit: null, dirtyCount: 0 };
+  }
+  const info = getGitInfo(resolved);
+  if (!info.isGitRepo) {
+    return { path: resolved, exists: true, isGitRepo: false, branch: null, commit: null, dirtyCount: 0 };
+  }
+  let dirtyCount = 0;
+  try {
+    const porcelain = execFileSync('git', ['status', '--porcelain'], {
+      cwd: resolved,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    dirtyCount = porcelain ? porcelain.split(/\r?\n/).filter(Boolean).length : 0;
+  } catch {
+    dirtyCount = 0;
+  }
+  return {
+    path: resolved,
+    exists: true,
+    isGitRepo: true,
+    branch: info.branch,
+    commit: info.commit,
+    dirtyCount,
+  };
+}
+
+export function resolveTaskRepos(projectRoot, config, reposField) {
+  const configured = config?.repos && typeof config.repos === 'object' ? config.repos : {};
+  const rawNames = String(reposField || '')
+    .split(/[,，、\s]+/)
+    .map((s) => s.trim().replace(/^`|`$/g, ''))
+    .filter((s) => s && !/^<.*>$/.test(s) && !/^(none|n\/a|无)$/i.test(s));
+
+  const seen = new Set();
+  const names = [];
+  for (const name of rawNames) {
+    if (!seen.has(name)) {
+      seen.add(name);
+      names.push(name);
+    }
+  }
+
+  if (names.length === 0) {
+    for (const key of Object.keys(configured)) {
+      if (!seen.has(key)) {
+        seen.add(key);
+        names.push(key);
+      }
+    }
+  }
+
+  const results = [];
+  for (const name of names) {
+    let targetPath = null;
+    if (configured[name]) {
+      targetPath = path.resolve(projectRoot, configured[name]);
+    } else if (name === path.basename(projectRoot) || name === '.' || name === 'default') {
+      targetPath = projectRoot;
+    } else {
+      const sibling = path.resolve(projectRoot, '..', name);
+      const child = path.resolve(projectRoot, name);
+      if (fs.existsSync(child)) {
+        targetPath = child;
+      } else if (fs.existsSync(sibling)) {
+        targetPath = sibling;
+      } else {
+        targetPath = sibling;
+      }
+    }
+    const status = getRepoGitStatus(targetPath);
+    results.push({
+      name,
+      relPath: path.relative(projectRoot, targetPath) || '.',
+      ...status,
+    });
+  }
+
+  return results;
 }
 
 export function getDefaultOwner(cwd = process.cwd()) {

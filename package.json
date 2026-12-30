@@ -1,6 +1,6 @@
 {
   "name": "ai-dev-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Open-source, spec-driven AI engineering workflow kit with state diagnostics, automated gate recording, AC verification, git guardrails, and native plugins for Claude Code, Codex, and Antigravity.",
   "type": "module",
   "license": "MIT",

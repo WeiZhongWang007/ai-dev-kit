@@ -1,11 +1,15 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import {
+  getDocsRoot,
   getGitInfo,
   listTaskDirs,
   loadConfig,
   parseCliArgs,
   resolveTaskDir,
+  resolveTaskRepos,
 } from './lib/config.mjs';
+import { renderHtmlDashboard } from './lib/dashboard.mjs';
 import { isPlaceholder } from './lib/markdown.mjs';
 import { evaluateTaskChecks, loadTask } from './lib/task.mjs';
 
@@ -19,8 +23,12 @@ export function runStatus(argv) {
   const workDir = path.resolve(args.dir || process.cwd());
   const { config, projectRoot } = loadConfig(workDir);
 
+  if (args.html) {
+    return generateHtmlStatus(projectRoot, config, args, workDir);
+  }
+
   if (args.all) {
-    return listAllStatus(projectRoot, config, Boolean(args.json));
+    return listAllStatus(projectRoot, config, Boolean(args.json), workDir);
   }
 
   let resolved;
@@ -32,21 +40,35 @@ export function runStatus(argv) {
   }
 
   const task = loadTask(resolved.dir, config);
+  const payload = buildTaskPayload(task, resolved.resolvedBy, projectRoot, config, workDir);
+
+  if (args.json) {
+    console.log(JSON.stringify(payload, null, 2));
+    return 0;
+  }
+
+  printSingleStatus(payload, task);
+  return 0;
+}
+
+function buildTaskPayload(task, resolvedBy, projectRoot, config, workDir) {
   const check = evaluateTaskChecks(task, 'auto');
   const git = getGitInfo(workDir);
+  const repoStatuses = resolveTaskRepos(projectRoot, config, task.meta.repos);
   const nextPrompt = buildNextPrompt(task, check);
 
-  const payload = {
+  return {
     id: task.id,
     title: task.title,
     dir: path.relative(projectRoot, task.dir) || task.dir,
-    resolvedBy: resolved.resolvedBy,
+    resolvedBy,
     preset: config.preset,
     tier: task.meta.tier,
     owner: task.meta.owner,
     branch: task.meta.branch,
     gitBranch: git.branch,
     gitCommit: git.commit,
+    repoStatuses,
     inferredStep: task.inferredStep,
     handoffStep: task.handoff.currentStep,
     requiredGates: task.requiredGates.map((g) => ({
@@ -58,21 +80,54 @@ export function runStatus(argv) {
     check,
     nextPrompt,
   };
+}
 
-  if (args.json) {
-    console.log(JSON.stringify(payload, null, 2));
-    return 0;
+function generateHtmlStatus(projectRoot, config, args, workDir) {
+  const payloads = [];
+
+  if (args._[0] && !args.all) {
+    let resolved;
+    try {
+      resolved = resolveTaskDir(projectRoot, config, args._[0], workDir);
+    } catch (err) {
+      console.error(`❌ ${err.message}`);
+      return 1;
+    }
+    const task = loadTask(resolved.dir, config);
+    payloads.push(buildTaskPayload(task, resolved.resolvedBy, projectRoot, config, workDir));
+  } else {
+    const dirs = listTaskDirs(projectRoot, config);
+    for (const entry of dirs) {
+      const task = loadTask(entry.dir, config);
+      payloads.push(buildTaskPayload(task, 'workspace', projectRoot, config, workDir));
+    }
   }
 
-  printSingleStatus(payload, task);
+  const outPath =
+    typeof args.html === 'string'
+      ? path.resolve(workDir, args.html)
+      : path.join(getDocsRoot(projectRoot, config), 'dashboard.html');
+
+  const html = renderHtmlDashboard({
+    projectName: path.basename(projectRoot),
+    preset: config.preset,
+    generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
+    tasks: payloads,
+  });
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, html, 'utf8');
+
+  const relOut = path.relative(workDir, outPath) || outPath;
+  console.log(`\n📊 Generated HTML dashboard (${payloads.length} task(s)) at ${relOut}\n`);
   return 0;
 }
 
-function listAllStatus(projectRoot, config, asJson) {
+function listAllStatus(projectRoot, config, asJson, workDir) {
   const dirs = listTaskDirs(projectRoot, config);
   const rows = dirs.map((entry) => {
     const task = loadTask(entry.dir, config);
-    const check = evaluateTaskChecks(task, 'auto');
+    const payload = buildTaskPayload(task, 'workspace', projectRoot, config, workDir);
     return {
       id: task.id,
       title: task.title,
@@ -80,7 +135,9 @@ function listAllStatus(projectRoot, config, asJson) {
       step: task.inferredStep,
       gatesPassed: `${task.passedGates.size}/${task.requiredGates.length}`,
       ac: `${task.acSummary.pass}/${task.acSummary.total}`,
-      blockers: computeBlockers(task, check).length,
+      repos: payload.repoStatuses.length,
+      blockers: payload.blockers.length,
+      repoStatuses: payload.repoStatuses,
     };
   });
 
@@ -170,6 +227,24 @@ function printSingleStatus(payload, task) {
       (payload.acSummary.pending ? `, ${payload.acSummary.pending} pending` : '')
   );
 
+  if (payload.repoStatuses.length > 0) {
+    console.log(`\n🗂️  Repos (${payload.repoStatuses.length}):`);
+    for (const r of payload.repoStatuses) {
+      if (!r.exists) {
+        console.log(`   - ${r.name} (${r.relPath}): ❌ path not found`);
+      } else if (!r.isGitRepo) {
+        console.log(`   - ${r.name} (${r.relPath}): ℹ️  not a git repo`);
+      } else {
+        const dirtyTag = r.dirtyCount > 0 ? `⚠️  ${r.dirtyCount} uncommitted` : '✅ clean';
+        const branchMismatch =
+          payload.branch && !isPlaceholder(payload.branch) && r.branch !== payload.branch
+            ? ` (target: ${payload.branch})`
+            : '';
+        console.log(`   - ${r.name}: ${r.branch}@${r.commit} | ${dirtyTag}${branchMismatch}`);
+      }
+    }
+  }
+
   if (payload.blockers.length > 0) {
     console.log(`\n⚠️  Blockers / Issues (${payload.blockers.length}):`);
     for (const b of payload.blockers) {
@@ -189,11 +264,12 @@ function printSingleStatus(payload, task) {
 function printHelp() {
   console.log(`Usage: ai-dev-kit status [task-id-or-path] [options]
 
-Inspect current task progress, gate status, AC coverage, blockers, and next-step prompt.
+Inspect current task progress, gate status, AC coverage, multi-repo Git state, blockers, and next-step prompt.
 
 Options:
   --all                    List all tasks in the workspace
   --json                   Output structured JSON
+  --html [file]            Export a zero-dependency single-file HTML dashboard (default: .ai-kit/dashboard.html)
   --dir <path>             Project root directory
 `);
 }

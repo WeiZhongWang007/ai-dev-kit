@@ -414,3 +414,180 @@ test('gate command validates prerequisites, records pass/reject, and supports --
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('P1: upgrade-tier, multi-repo git status aggregation, and standalone --html dashboard', () => {
+  const rootTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-kit-p1-'));
+  const workspaceDir = path.join(rootTmp, 'workspace');
+  const repoWeb = path.join(rootTmp, 'repo-web');
+  const repoApi = path.join(rootTmp, 'repo-api');
+  fs.mkdirSync(workspaceDir, { recursive: true });
+  fs.mkdirSync(repoWeb, { recursive: true });
+  fs.mkdirSync(repoApi, { recursive: true });
+
+  const git = (cwd, args) => {
+    const res = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+  };
+
+  try {
+    // Prepare two real sibling git repos: repo-web (clean, feat/multi-demo) and repo-api (dirty, main)
+    for (const [dir, branch] of [
+      [repoWeb, 'feat/multi-demo'],
+      [repoApi, 'main'],
+    ]) {
+      git(dir, ['init', '-b', branch]);
+      git(dir, ['config', 'user.name', 'Tester']);
+      git(dir, ['config', 'user.email', 'tester@example.com']);
+      fs.writeFileSync(path.join(dir, 'README.md'), '# test\n', 'utf8');
+      git(dir, ['add', '.']);
+      git(dir, ['commit', '-m', 'init']);
+    }
+    fs.writeFileSync(path.join(repoApi, 'dirty.txt'), 'uncommitted change\n', 'utf8');
+
+    // 1. Initialize workspace and configure repos map
+    assert.equal(runCli(['init', '--preset', 'solo', '--dir', workspaceDir], workspaceDir).status, 0);
+    const cfgPath = path.join(workspaceDir, '.ai-kit', 'kit.config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    cfg.repos = { 'repo-web': '../repo-web', 'repo-api': '../repo-api' };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+    // 2. Create small task (no plan.md initially)
+    assert.equal(
+      runCli(
+        [
+          'new',
+          'multi-demo',
+          '--title',
+          'Cross-repo feature',
+          '--tier',
+          'small',
+          '--owner',
+          'Bob',
+          '--repos',
+          'repo-web, repo-api',
+        ],
+        workspaceDir
+      ).status,
+      0
+    );
+    const taskDir = path.join(workspaceDir, '.ai-kit', 'tasks', 'multi-demo');
+    assert.equal(fs.existsSync(path.join(taskDir, 'plan.md')), false);
+
+    // Fill goal.md & pass kickoff
+    fs.writeFileSync(
+      path.join(taskDir, 'goal.md'),
+      `# Goal: Cross-repo feature (multi-demo)
+
+- Task ID: \`multi-demo\`
+- Owner: \`Bob\`
+- Tier: \`small\`
+- Tier Reason: \`Initially small UI tweak\`
+- Estimate: \`1d\`
+- Branch: \`feat/multi-demo\`
+- Repos: \`repo-web, repo-api\`
+- Reviewers: \`Fresh AI session\`
+- Created: \`2026-12-30\`
+
+## 1. Problem & Target Users
+
+Need synchronized UI and API field update.
+
+## 2. Sanity Check (3 Questions)
+
+1. **Is this a real, validated problem?** Yes.
+2. **Can we extend an existing flow instead of building from scratch?** Yes.
+3. **Is the end-to-end user scenario closed (no dangling half-features)?** Yes.
+
+- Conclusion: \`pass\`
+
+## 3. Scope & Non-Goals
+
+- **In Scope**:
+  - Update payload field
+- **Out of Scope (Non-Goals)**:
+  - Legacy v1 endpoint
+
+## 4. Acceptance Criteria (AC)
+
+| ID | Criterion (Precondition -> Action -> Observable Result) | Verify Mode |
+|-|-|-|
+| AC-01 | API returns new field with 200 status | auto |
+| AC-02 | Web renders new field cleanly | manual |
+
+## 5. Success Metric
+
+- Zero contract mismatch errors.
+`,
+      'utf8'
+    );
+    assert.equal(
+      runCli(
+        ['gate', 'multi-demo', '--gate', 'kickoff', '--pass', '--approver', 'Bob', '--reason', 'Goal approved'],
+        workspaceDir
+      ).status,
+      0
+    );
+
+    // 3. Upgrade tier small -> medium
+    const upRes = runCli(
+      [
+        'upgrade-tier',
+        'multi-demo',
+        '--to',
+        'medium',
+        '--reason',
+        'Requires shared API schema change',
+        '--approver',
+        'Bob',
+      ],
+      workspaceDir
+    );
+    assert.equal(upRes.status, 0, upRes.stdout + upRes.stderr);
+
+    // Reject same/lower tier upgrade
+    assert.equal(runCli(['upgrade-tier', 'multi-demo', '--to', 'medium'], workspaceDir).status, 1);
+
+    // Verify plan.md was scaffolded with AC-01 and AC-02, goal.md updated, and Change Log recorded
+    assert.equal(fs.existsSync(path.join(taskDir, 'plan.md')), true);
+    const planText = fs.readFileSync(path.join(taskDir, 'plan.md'), 'utf8');
+    assert.match(planText, /\|\s*AC-01\s*\|/);
+    assert.match(planText, /\|\s*AC-02\s*\|/);
+    const goalAfter = fs.readFileSync(path.join(taskDir, 'goal.md'), 'utf8');
+    assert.match(goalAfter, /- Tier: `medium`/);
+    const progressAfter = fs.readFileSync(path.join(taskDir, 'progress.md'), 'utf8');
+    assert.match(progressAfter, /Tier Upgrade/);
+    assert.match(progressAfter, /- Current Step: plan/);
+
+    // 4. Multi-repo status aggregation via --json
+    const statusRes = runCli(['status', 'multi-demo', '--json'], workspaceDir);
+    assert.equal(statusRes.status, 0, statusRes.stderr);
+    const statusJson = JSON.parse(statusRes.stdout);
+    assert.equal(statusJson.tier, 'medium');
+    assert.equal(statusJson.inferredStep, 'plan');
+    assert.equal(statusJson.repoStatuses.length, 2);
+
+    const webRepo = statusJson.repoStatuses.find((r) => r.name === 'repo-web');
+    const apiRepo = statusJson.repoStatuses.find((r) => r.name === 'repo-api');
+    assert.equal(webRepo.branch, 'feat/multi-demo');
+    assert.equal(webRepo.dirtyCount, 0);
+    assert.equal(apiRepo.branch, 'main');
+    assert.equal(apiRepo.dirtyCount, 1);
+
+    // 5. Generate standalone HTML dashboard via --html
+    const htmlRes = runCli(['status', '--html'], workspaceDir);
+    assert.equal(htmlRes.status, 0, htmlRes.stderr);
+    const dashPath = path.join(workspaceDir, '.ai-kit', 'dashboard.html');
+    assert.equal(fs.existsSync(dashPath), true);
+
+    const html = fs.readFileSync(dashPath, 'utf8');
+    assert.match(html, /<!DOCTYPE html>/);
+    assert.match(html, /multi-demo/);
+    assert.match(html, /Cross-repo feature/);
+    assert.match(html, /repo-api: main@/);
+    assert.match(html, /1 dirty/);
+    assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i);
+    assert.doesNotMatch(html, /<link[^>]+href=["']https?:/i);
+  } finally {
+    fs.rmSync(rootTmp, { recursive: true, force: true });
+  }
+});

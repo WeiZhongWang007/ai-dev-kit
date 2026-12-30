@@ -1,7 +1,7 @@
 {
   "name": "ai-dev-kit",
   "displayName": "AI Dev Kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Spec-driven AI engineering workflow kit (kickoff, plan, develop, review, verify, retro) with zero-dependency state diagnostics, AC verification, and git safety hooks.",
   "author": {
     "name": "ai-dev-kit"

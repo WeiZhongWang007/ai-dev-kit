@@ -12,7 +12,7 @@ Turn an approved `goal.md` into a concrete, low-risk `plan.md` before writing pr
 ## When to Use
 
 - Required for all `medium` and `large` tasks after Gate `kickoff` passes.
-- Optional for `small` tasks when complexity grows mid-way.
+- Optional for `small` tasks when complexity grows mid-way (run `ai-dev-kit upgrade-tier <task-id> --to medium` to scaffold `plan.md` with existing ACs).
 
 ## Workflow
 
