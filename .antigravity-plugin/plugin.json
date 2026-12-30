@@ -1,0 +1,15 @@
+{
+  "name": "ai-dev-kit",
+  "displayName": "AI Dev Kit",
+  "version": "0.1.0",
+  "logo": "assets/logo.svg",
+  "description": "Open-source spec-driven AI engineering workflow kit: kickoff, technical plan, development & self-test, independent review, AC verification, and retrospective.",
+  "author": {
+    "name": "ai-dev-kit"
+  },
+  "suggestedPrompts": [
+    "帮我立项一个新需求：……",
+    "查看当前任务进度并告诉我下一步",
+    "新开独立视角评审当前分支代码"
+  ]
+}

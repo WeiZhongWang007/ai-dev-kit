@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "preset": "solo",
+  "mode": "embedded",
+  "docsDir": ".ai-kit",
+  "git": {
+    "provider": "github",
+    "baseBranches": ["main", "master", "release", "preprod"],
+    "branchPattern": "feat/{id}",
+    "forbidPushToBase": true,
+    "forbidForcePush": true
+  },
+  "tiers": {
+    "small": {
+      "label": "Small",
+      "maxDays": 1,
+      "gates": ["kickoff", "verify"]
+    },
+    "medium": {
+      "label": "Medium",
+      "maxDays": 5,
+      "gates": ["kickoff", "plan", "pr", "verify"]
+    },
+    "large": {
+      "label": "Large",
+      "gates": ["kickoff", "plan", "pr", "verify", "preprod"]
+    }
+  },
+  "review": {
+    "requireFreshSession": true,
+    "differentModelRecommended": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "ai-dev-kit-git-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|.*(shell|command|bash).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/git-guard.mjs --agy",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

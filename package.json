@@ -1,0 +1,26 @@
+{
+  "name": "ai-dev-kit",
+  "version": "0.1.0",
+  "description": "Open-source, spec-driven AI engineering workflow kit with state diagnostics, AC verification, git guardrails, and native plugins for Claude Code, Codex, and Antigravity.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "ai-dev-kit": "./bin/ai-dev-kit.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "doctor": "node ./bin/ai-dev-kit.mjs doctor"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "workflow",
+    "spec-driven",
+    "claude-code",
+    "codex",
+    "antigravity"
+  ]
+}

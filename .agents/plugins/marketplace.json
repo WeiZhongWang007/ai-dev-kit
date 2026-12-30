@@ -1,0 +1,20 @@
+{
+  "name": "ai-dev-kit",
+  "interface": {
+    "displayName": "AI Dev Kit"
+  },
+  "plugins": [
+    {
+      "name": "ai-dev-kit",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

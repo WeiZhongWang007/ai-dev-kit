@@ -1,0 +1,15 @@
+{
+  "name": "ai-dev-kit",
+  "description": "Open-source spec-driven AI engineering workflow kit for solo developers and teams.",
+  "owner": {
+    "name": "ai-dev-kit"
+  },
+  "plugins": [
+    {
+      "name": "ai-dev-kit",
+      "source": "./",
+      "description": "6 core workflow skills (kickoff, plan, develop, review, verify, retro), CLI state diagnostics, and git safety hooks.",
+      "version": "0.1.0"
+    }
+  ]
+}
