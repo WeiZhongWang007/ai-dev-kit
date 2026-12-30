@@ -7,6 +7,8 @@ description: Verify every numbered Acceptance Criterion (AC-xx) with real eviden
 
 Prove—item by item—that every Acceptance Criterion in `goal.md` actually works in practice.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## Hard Rules
 
 - **Every `AC-xx` in `goal.md` must have an explicit result in `progress.md`**: `pass`, `fail`, or `pending`.
@@ -39,4 +41,5 @@ Prove—item by item—that every Acceptance Criterion in `goal.md` actually wor
    - Fix every reported error (missing ACs, unresolved `<TODO>`, missing self-test/review, pending or failed ACs).
    - Run:
      `ai-dev-kit card <task-id> --gate verify`
-   - Review all 5 auto-computed self-check answers with the user and wait for explicit Gate `verify` approval before appending the `pass` row to `progress.md`.
+   - Review all 5 auto-computed self-check answers with the user and wait for explicit Gate `verify` approval, then record it via:
+     `ai-dev-kit gate <task-id> --gate verify --result pass --approver "<user>" --reason "<reason>"`

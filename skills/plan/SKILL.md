@@ -7,6 +7,8 @@ description: Design the technical architecture, verify code reuse opportunities,
 
 Turn an approved `goal.md` into a concrete, low-risk `plan.md` before writing production code.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## When to Use
 
 - Required for all `medium` and `large` tasks after Gate `kickoff` passes.
@@ -41,4 +43,5 @@ Turn an approved `goal.md` into a concrete, low-risk `plan.md` before writing pr
    - Fix all errors and address any unmapped AC warnings.
    - Generate the review card:
      `ai-dev-kit card <task-id> --gate plan`
-   - Present the card to the user and **stop**. Wait for explicit Gate `plan` approval before coding, then append the `pass` row to `progress.md`.
+   - Present the card to the user and **stop**. Wait for explicit Gate `plan` approval before coding, then record it via:
+     `ai-dev-kit gate <task-id> --gate plan --result pass --approver "<user>" --reason "<reason>"`

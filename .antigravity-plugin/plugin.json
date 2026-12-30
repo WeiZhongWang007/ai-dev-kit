@@ -1,7 +1,7 @@
 {
   "name": "ai-dev-kit",
   "displayName": "AI Dev Kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "logo": "assets/logo.svg",
   "description": "Open-source spec-driven AI engineering workflow kit: kickoff, technical plan, development & self-test, independent review, AC verification, and retrospective.",
   "author": {

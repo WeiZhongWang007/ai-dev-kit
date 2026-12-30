@@ -35,9 +35,10 @@ export const PRESETS = {
 };
 
 export const DEFAULT_CONFIG = {
-  version: '0.1.0',
+  version: '0.2.0',
   preset: 'solo',
   mode: 'embedded',
+  lang: 'en',
   docsDir: '.ai-kit',
   git: {
     provider: 'github',
@@ -127,6 +128,15 @@ export function loadConfig(startDir = process.cwd()) {
 
 export function getDocsRoot(projectRoot, config) {
   return path.resolve(projectRoot, config.docsDir || '.ai-kit');
+}
+
+export function resolveTemplatePath(relPath, lang = 'en') {
+  const normalizedLang = String(lang || 'en').toLowerCase();
+  if (normalizedLang === 'zh') {
+    const zhPath = path.join(KIT_ROOT, 'templates', 'zh', relPath);
+    if (fs.existsSync(zhPath)) return zhPath;
+  }
+  return path.join(KIT_ROOT, 'templates', relPath);
 }
 
 export function getTasksRoot(projectRoot, config) {

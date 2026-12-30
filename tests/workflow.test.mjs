@@ -245,3 +245,172 @@ Browser redirects to GitHub OAuth, callback exchanges code for profile and issue
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('gate command validates prerequisites, records pass/reject, and supports --lang zh templates', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-kit-zh-'));
+
+  try {
+    // 1. Initialize in Chinese
+    const initRes = runCli(['init', '--preset', 'solo', '--lang', 'zh', '--dir', tmpDir], tmpDir);
+    assert.equal(initRes.status, 0, initRes.stderr);
+    const agents = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
+    assert.match(agents, /项目协作规范/);
+
+    // 2. Scaffold a Chinese medium task
+    const newRes = runCli(
+      ['new', 'zh-order', '--title', '订单导出优化', '--tier', 'medium', '--owner', '张三'],
+      tmpDir
+    );
+    assert.equal(newRes.status, 0, newRes.stderr);
+    const taskDir = path.join(tmpDir, '.ai-kit', 'tasks', 'zh-order');
+
+    // 3. gate kickoff should fail while goal.md still has <TODO>
+    const blockedGate = runCli(
+      ['gate', 'zh-order', '--gate', 'kickoff', '--result', 'pass', '--approver', '张三'],
+      tmpDir
+    );
+    assert.equal(blockedGate.status, 1);
+
+    // 4. Fill Chinese goal.md and plan.md cleanly
+    fs.writeFileSync(
+      path.join(taskDir, 'goal.md'),
+      `# 目标：订单导出优化（zh-order）
+
+- 任务 ID：\`zh-order\`
+- 负责人：\`张三\`
+- 任务分级：\`medium\`
+- 分级理由：\`涉及异步任务与大文件导出\`
+- 预计耗时：\`2d\`
+- 开发分支：\`feat/zh-order\`
+- 涉及仓库：\`demo-app\`
+- 评审人：\`新会话独立评审\`
+- 创建日期：\`2026-12-30\`
+
+## 1. 问题与目标用户
+
+大商户导出超过 5 万行订单时同步请求超时。
+
+## 2. 合理性三问
+
+1. **这是真实且已验证的问题吗？** 是，线上每周出现超时报错。
+2. **能否复用/扩展现有能力，而不是另起炉灶？** 是，复用现有异步队列。
+3. **端到端用户闭环是否完整（没有半成品悬空）？** 是，包含触发、轮询与下载。
+
+- 结论：\`pass\`
+
+## 3. 范围与非目标
+
+- **本次要做（In Scope）**：
+  - 异步生成 CSV 并提供下载链接
+- **本次不做（Non-Goals）**：
+  - Excel 复杂样式导出
+
+## 4. 验收标准（AC）
+
+| ID | 验收标准（前置条件 -> 操作 -> 可观测结果） | 验证方式 |
+|-|-|-|
+| AC-01 | 5 万行订单导出在后台完成后可正常下载且行数一致 | auto |
+| AC-02 | 导出中页面展示进度且不阻塞交互 | manual |
+
+## 5. 成功指标
+
+- 5 万行导出成功率 100%。
+`,
+      'utf8'
+    );
+
+    fs.writeFileSync(
+      path.join(taskDir, 'plan.md'),
+      `# 技术方案：订单导出优化（zh-order）
+
+- 任务 ID：\`zh-order\`
+- 对应目标：\`goal.md\`
+- 方案摘要：\`改为异步导出任务，流式写入 CSV 并上传对象存储。\`
+
+## 1. 架构与数据流
+
+接口创建导出任务 -> Worker 流式查询并写 CSV -> 状态更新为 ready。
+
+## 2. 复用检查与影响范围
+
+| 仓库 / 模块 | 改动摘要 | 复用检查 |
+|-|-|-|
+| \`src/export/worker.ts\` | 新增流式导出 Worker | 复用现有队列模块 |
+
+## 3. 共享契约与边界处理
+
+- 接口 / Schema / CLI 契约：\`POST /exports\`, \`GET /exports/:id\`
+- 边界与异常处理：
+  - 空值 / 非法输入：空数据集生成仅含表头的 CSV
+  - 并发 / 幂等：同一用户同时仅允许 1 个导出任务
+  - 失败恢复 / 降级：失败后标记 failed 并提示重试
+
+## 4. 测试矩阵（映射至 AC）
+
+| AC 编号 | 测试类型 | 测试位置 / 命令 | 预期结果 |
+|-|-|-|-|
+| AC-01 | unit | \`npm test -- export.test.ts\` | 行数与内容一致 |
+| AC-02 | manual | 本地联调验证 | 进度可见、无卡死 |
+
+## 5. 风险与回滚方案
+
+- 主要风险：内存溢出
+- 回滚方案：关闭异步导出开关切回旧同步逻辑
+`,
+      'utf8'
+    );
+
+    // 5. Attempting Gate plan before Gate kickoff must fail
+    const outOfOrder = runCli(
+      ['gate', 'zh-order', '--gate', 'plan', '--result', 'pass', '--approver', '张三'],
+      tmpDir
+    );
+    assert.equal(outOfOrder.status, 1);
+
+    // 6. Record Gate kickoff pass -> automatically advances Handoff Header to plan
+    const passKickoff = runCli(
+      [
+        'gate',
+        'zh-order',
+        '--gate',
+        'kickoff',
+        '--result',
+        'pass',
+        '--approver',
+        '张三',
+        '--reason',
+        '目标与 AC 清晰',
+      ],
+      tmpDir
+    );
+    assert.equal(passKickoff.status, 0, passKickoff.stdout + passKickoff.stderr);
+
+    const progressAfterKickoff = fs.readFileSync(path.join(taskDir, 'progress.md'), 'utf8');
+    assert.match(progressAfterKickoff, /\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*kickoff\s*\|\s*pass\s*\|\s*目标与 AC 清晰\s*\|\s*张三\s*\|/);
+    assert.match(progressAfterKickoff, /- 当前步骤：plan/);
+
+    // 7. Record Gate plan reject -> sets blocker, then record Gate plan pass -> advances to develop
+    const rejectPlan = runCli(
+      ['gate', 'zh-order', '--gate', 'plan', '--reject', '--approver', '张三', '--reason', '补充并发限流'],
+      tmpDir
+    );
+    assert.equal(rejectPlan.status, 0, rejectPlan.stdout + rejectPlan.stderr);
+    const afterReject = fs.readFileSync(path.join(taskDir, 'progress.md'), 'utf8');
+    assert.match(afterReject, /Gate plan rejected: 补充并发限流/);
+
+    const passPlan = runCli(
+      ['gate', 'zh-order', '--gate', 'plan', '--pass', '--approver', '张三', '--reason', '并发限流已补充'],
+      tmpDir
+    );
+    assert.equal(passPlan.status, 0, passPlan.stdout + passPlan.stderr);
+
+    const statusJson = JSON.parse(runCli(['status', 'zh-order', '--json'], tmpDir).stdout);
+    assert.equal(statusJson.inferredStep, 'develop');
+    assert.equal(statusJson.acSummary.total, 2);
+
+    const cardOut = runCli(['card', 'zh-order', '--gate', 'plan'], tmpDir).stdout;
+    assert.match(cardOut, /ai-dev-kit gate zh-order --gate plan --result pass/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

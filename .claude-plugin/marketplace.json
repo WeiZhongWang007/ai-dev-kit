@@ -9,7 +9,7 @@
       "name": "ai-dev-kit",
       "source": "./",
       "description": "6 core workflow skills (kickoff, plan, develop, review, verify, retro), CLI state diagnostics, and git safety hooks.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

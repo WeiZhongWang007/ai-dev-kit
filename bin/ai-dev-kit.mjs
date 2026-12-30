@@ -7,6 +7,7 @@ import { runNewTask } from '../tools/new-task.mjs';
 import { runStatus } from '../tools/status.mjs';
 import { runCheck } from '../tools/check.mjs';
 import { runCard } from '../tools/card.mjs';
+import { runGate } from '../tools/gate.mjs';
 import { runDoctor } from '../tools/doctor.mjs';
 
 const pkg = JSON.parse(fs.readFileSync(path.join(KIT_ROOT, 'package.json'), 'utf8'));
@@ -23,6 +24,7 @@ Commands:
   status     Inspect task progress, gates, AC coverage, blockers, and next prompt
   check      Validate task docs, gate order, placeholders, and AC verification
   card       Generate a copy-ready Markdown Gate Review Card
+  gate       Record a gate pass/reject in progress.md and advance Handoff Header
   doctor     Check Node, Git, config, and AI host environment
 
 Global Options:
@@ -59,6 +61,9 @@ switch (command) {
     break;
   case 'card':
     exitCode = runCard(rest);
+    break;
+  case 'gate':
+    exitCode = runGate(rest);
     break;
   case 'doctor':
     exitCode = runDoctor(rest);

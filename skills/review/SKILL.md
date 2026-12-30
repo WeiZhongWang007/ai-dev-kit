@@ -7,6 +7,8 @@ description: Perform an independent, fresh-session code review against goal.md, 
 
 Catch defects, contract drift, and hidden risks from an **independent perspective**.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## Core Principle
 
 **Authors do not self-approve their own code.**
@@ -41,5 +43,6 @@ Catch defects, contract drift, and hidden risks from an **independent perspectiv
      - PR Link (if opened)
      - Findings & Resolution summary
    - If blocking issues exist, return to `develop` to fix and re-verify.
-   - Once clean, run `ai-dev-kit card <task-id> --gate pr` and present it to the user for Gate `pr` approval.
+   - Once clean, run `ai-dev-kit card <task-id> --gate pr` and present it to the user for Gate `pr` approval. After approval, record it via:
+     `ai-dev-kit gate <task-id> --gate pr --result pass --approver "<user>" --reason "<reason>"`
    - Do not merge the PR unless the user explicitly approves.

@@ -38,7 +38,7 @@ export function parseBulletFields(markdown) {
   const cleaned = stripHtmlComments(markdown);
   const map = new Map();
   for (const line of cleaned.split(/\r?\n/)) {
-    const match = line.match(/^\s*-\s+([^:]+?):\s*(.*)$/);
+    const match = line.match(/^\s*-\s+([^:：]+?)\s*[:：]\s*(.*)$/);
     if (!match) continue;
     const rawKey = match[1].replace(/\*\*/g, '').trim();
     const rawValue = stripInlineCode(match[2]);
@@ -54,6 +54,15 @@ export function getField(fieldsMap, key, fallback = '') {
   if (!fieldsMap) return fallback;
   const val = fieldsMap.get(key.toLowerCase());
   return val !== undefined ? val : fallback;
+}
+
+export function getFieldAny(fieldsMap, keys, fallback = '') {
+  if (!fieldsMap) return fallback;
+  for (const key of keys) {
+    const val = fieldsMap.get(key.toLowerCase());
+    if (val !== undefined) return val;
+  }
+  return fallback;
 }
 
 export function extractSection(markdown, headingPattern) {

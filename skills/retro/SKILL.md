@@ -7,6 +7,8 @@ description: Close out a shipped task by recording release details and actual ef
 
 Close the loop after shipping so every mistake or discovery makes future tasks faster and safer.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## When to Use
 
 - After Gate `verify` (and Gate `preprod` for `large` tasks) has passed and the change is merged/released.

@@ -7,6 +7,8 @@ description: Implement code strictly according to approved goal.md and plan.md o
 
 Execute implementation cleanly on a feature branch, backed by real tests and traceable progress.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## Hard Guardrails
 
 - **Never code before prerequisite gates pass**: `kickoff` must be `pass` (and `plan` must be `pass` for `medium`/`large`).

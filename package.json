@@ -1,7 +1,7 @@
 {
   "name": "ai-dev-kit",
-  "version": "0.1.0",
-  "description": "Open-source, spec-driven AI engineering workflow kit with state diagnostics, AC verification, git guardrails, and native plugins for Claude Code, Codex, and Antigravity.",
+  "version": "0.2.0",
+  "description": "Open-source, spec-driven AI engineering workflow kit with state diagnostics, automated gate recording, AC verification, git guardrails, and native plugins for Claude Code, Codex, and Antigravity.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -9,6 +9,30 @@
   },
   "bin": {
     "ai-dev-kit": "./bin/ai-dev-kit.mjs"
+  },
+  "files": [
+    "bin/",
+    "hooks/",
+    "hooks.json",
+    "skills/",
+    "templates/",
+    "tools/",
+    "assets/",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    ".antigravity-plugin/",
+    ".agents/",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WeiZhongWang007/ai-dev-kit.git"
+  },
+  "homepage": "https://github.com/WeiZhongWang007/ai-dev-kit#readme",
+  "bugs": {
+    "url": "https://github.com/WeiZhongWang007/ai-dev-kit/issues"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

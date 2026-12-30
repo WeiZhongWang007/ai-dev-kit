@@ -126,7 +126,12 @@ function renderGateCard(task, gate, relDir, git) {
   }
 
   lines.push('');
-  lines.push('#### Gate Log Row (append to `progress.md` after approval)');
+  lines.push('#### Record Approval (run after human approval)');
+  lines.push(
+    `\`ai-dev-kit gate ${task.id} --gate ${gate} --result pass --approver "<approver>" --reason "<reason>"${git.commit ? ` --evidence "commit ${git.commit}"` : ''}\``
+  );
+  lines.push('');
+  lines.push('#### Gate Log Row (manual fallback)');
   lines.push(
     `\`| ${todayIso()} | ${gate} | pass | <reason> | <approver> | ${git.commit ? `commit ${git.commit}` : '<evidence>'} |\``
   );

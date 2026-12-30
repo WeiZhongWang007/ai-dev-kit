@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildPresetConfig, KIT_ROOT, parseCliArgs } from './lib/config.mjs';
+import { buildPresetConfig, parseCliArgs, resolveTemplatePath } from './lib/config.mjs';
 
 export function runInit(argv) {
   const args = parseCliArgs(argv);
@@ -12,6 +12,7 @@ export function runInit(argv) {
   const targetDir = path.resolve(args.dir || process.cwd());
   const preset = args.preset === 'team' ? 'team' : 'solo';
   const mode = args.mode === 'records' ? 'records' : 'embedded';
+  const lang = String(args.lang || 'en').toLowerCase() === 'zh' ? 'zh' : 'en';
   const docsDir = String(args['docs-dir'] || '.ai-kit');
   const provider = ['github', 'gitlab', 'local'].includes(args.provider) ? args.provider : 'github';
   const force = Boolean(args.force);
@@ -25,6 +26,7 @@ export function runInit(argv) {
 
   const config = buildPresetConfig(preset, {
     mode,
+    lang,
     docsDir,
     git: {
       provider,
@@ -47,7 +49,7 @@ export function runInit(argv) {
   const configPath = path.join(docsRoot, 'kit.config.json');
   results.push(writeFileSafe(configPath, JSON.stringify(config, null, 2) + '\n', force));
 
-  const repoProfileTemplate = fs.readFileSync(path.join(KIT_ROOT, 'templates', 'repo-profile.md'), 'utf8');
+  const repoProfileTemplate = fs.readFileSync(resolveTemplatePath('repo-profile.md', lang), 'utf8');
   const defaultRepoPath = path.join(reposDir, 'default.md');
   results.push(writeFileSafe(defaultRepoPath, repoProfileTemplate, force));
 
@@ -56,11 +58,11 @@ export function runInit(argv) {
     fs.writeFileSync(gitkeepPath, '', 'utf8');
   }
 
-  const agentsTemplate = fs.readFileSync(path.join(KIT_ROOT, 'templates', 'AGENTS.md'), 'utf8');
+  const agentsTemplate = fs.readFileSync(resolveTemplatePath('AGENTS.md', lang), 'utf8');
   const agentsPath = path.join(targetDir, 'AGENTS.md');
   results.push(writeFileSafe(agentsPath, agentsTemplate, force));
 
-  console.log(`\nai-dev-kit initialized (${preset} preset, ${mode} mode) in ${targetDir}\n`);
+  console.log(`\nai-dev-kit initialized (${preset} preset, ${mode} mode, lang=${lang}) in ${targetDir}\n`);
   for (const r of results) {
     const rel = path.relative(targetDir, r.path) || r.path;
     const icon = r.status === 'created' ? '✅ created' : r.status === 'overwritten' ? '♻️  updated' : '⏭️  skipped (exists)';
@@ -93,6 +95,7 @@ Options:
   --dir <path>             Target directory (default: current directory)
   --preset <solo|team>     Workflow preset (default: solo)
   --mode <embedded|records> Embedded in code repo or standalone records repo (default: embedded)
+  --lang <en|zh>           Template language (default: en)
   --docs-dir <dir>         Directory for config, repo profiles, and tasks (default: .ai-kit)
   --provider <github|gitlab|local> Git platform provider (default: github)
   --base-branch <list>     Comma-separated protected base branches (default: main,master,release,preprod)

@@ -3,6 +3,9 @@
 > **开源、零依赖、规范驱动（Spec-Driven）的 AI 工程化协作套件**  
 > 让个人开发者与工程团队在 **Claude Code / Codex / Antigravity** 中拥有统一的任务闭环、AC 验收约束、独立评审机制与 Git 安全护栏。
 
+**中文** | [English](./README.en.md)
+
+[![CI](https://github.com/WeiZhongWang007/ai-dev-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/WeiZhongWang007/ai-dev-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-green.svg)](https://nodejs.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#)
@@ -69,11 +72,11 @@ ai-dev-kit doctor
 ```bash
 cd /path/to/your-project
 
-# 个人项目（默认 solo + embedded）
-ai-dev-kit init
+# 个人项目（默认 solo + embedded；加 --lang zh 生成中文任务模板）
+ai-dev-kit init --lang zh
 
 # 或团队项目
-ai-dev-kit init --preset team --provider github --base-branch main,release
+ai-dev-kit init --preset team --lang zh --provider github --base-branch main,release
 ```
 
 初始化会在项目中生成：
@@ -100,10 +103,13 @@ ai-dev-kit check auth-login --stage kickoff
 # 3) 生成可复制的关口审核卡（发给自己/团队确认）
 ai-dev-kit card auth-login --gate kickoff
 
-# 4) 随时查看状态、阻塞项与下一会话接力提示词
+# 4) 审批通过后一键记录关口并自动推进交接头
+ai-dev-kit gate auth-login --gate kickoff --result pass --approver "Alice" --reason "目标和 AC 清晰"
+
+# 5) 随时查看状态、阻塞项与下一会话接力提示词
 ai-dev-kit status auth-login
 
-# 5) 列出当前项目全部任务
+# 6) 列出当前项目全部任务
 ai-dev-kit status --all
 ```
 
@@ -142,12 +148,15 @@ claude --plugin-dir /path/to/ai-dev-kit
 
 | 命令 | 说明 |
 |-|-|
-| `ai-dev-kit init [options]` | 初始化 `.ai-kit/kit.config.json`、`repos/default.md` 与 `AGENTS.md` |
+| `ai-dev-kit init [--preset solo\|team] [--lang en\|zh]` | 初始化 `.ai-kit/kit.config.json`、`repos/default.md` 与 `AGENTS.md`（支持中英模板） |
 | `ai-dev-kit new <id> --title "<title>" [--tier small\|medium\|large]` | 创建任务目录（自动按分级生成 `goal.md`、`plan.md`、`progress.md`） |
 | `ai-dev-kit status [id\|path] [--all] [--json]` | 诊断当前步骤、关口状态、AC 完成度、阻塞项，并生成下一会话接力提示词 |
 | `ai-dev-kit check [id\|path] [--stage auto\|kickoff\|plan\|verify\|all] [--json]` | 硬校验占位符、关口顺序、AC 一一对应关系与验证结果（失败返回退出码 `1`） |
 | `ai-dev-kit card [id\|path] --gate <kickoff\|plan\|pr\|verify\|preprod>` | 输出带自动核算（含 `verify` 五问自查）的 Markdown 关口审核卡 |
+| `ai-dev-kit gate [id\|path] --gate <g> --result <pass\|reject> --approver "<name>"` | 校验前置条件、自动写入关口记录并推进 `progress.md` 交接头 |
 | `ai-dev-kit doctor [--json]` | 检查 Node、Git、可选 `gh`/`glab`、项目配置及已安装的 AI 宿主环境 |
+
+> **零配置兜底**：即使未执行 `npm link`，所有内置 Skill 也会在找不到全局 `ai-dev-kit` 时自动降级调用插件目录的 `node <kit-root>/bin/ai-dev-kit.mjs`。
 
 ---
 

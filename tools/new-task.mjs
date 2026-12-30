@@ -3,9 +3,9 @@ import path from 'node:path';
 import {
   getDefaultOwner,
   getTasksRoot,
-  KIT_ROOT,
   loadConfig,
   parseCliArgs,
+  resolveTemplatePath,
   todayIso,
 } from './lib/config.mjs';
 import { renderTemplate } from './lib/markdown.mjs';
@@ -39,6 +39,7 @@ export function runNewTask(argv) {
 
   const workDir = path.resolve(args.dir || process.cwd());
   const { config, projectRoot } = loadConfig(workDir);
+  const lang = String(args.lang || config.lang || 'en').toLowerCase() === 'zh' ? 'zh' : 'en';
   const tasksRoot = getTasksRoot(projectRoot, config);
   const taskDir = path.join(tasksRoot, taskId);
 
@@ -51,7 +52,15 @@ export function runNewTask(argv) {
   const branchPattern = config.git?.branchPattern || 'feat/{id}';
   const branch = String(args.branch || branchPattern.replace(/\{id\}/g, taskId));
   const repos = String(args.repos || path.basename(projectRoot));
-  const reviewers = String(args.reviewers || (config.preset === 'team' ? '<TODO: assign reviewer>' : 'Fresh AI session'));
+  const defaultReviewer =
+    config.preset === 'team'
+      ? lang === 'zh'
+        ? '<TODO: 指定评审人>'
+        : '<TODO: assign reviewer>'
+      : lang === 'zh'
+        ? '新会话独立评审'
+        : 'Fresh AI session';
+  const reviewers = String(args.reviewers || defaultReviewer);
   const date = todayIso();
 
   const vars = {
@@ -68,15 +77,15 @@ export function runNewTask(argv) {
   fs.mkdirSync(taskDir, { recursive: true });
 
   const createdFiles = [];
-  const goalTpl = fs.readFileSync(path.join(KIT_ROOT, 'templates', 'task', 'goal.md'), 'utf8');
-  const progressTpl = fs.readFileSync(path.join(KIT_ROOT, 'templates', 'task', 'progress.md'), 'utf8');
+  const goalTpl = fs.readFileSync(resolveTemplatePath(path.join('task', 'goal.md'), lang), 'utf8');
+  const progressTpl = fs.readFileSync(resolveTemplatePath(path.join('task', 'progress.md'), lang), 'utf8');
 
   fs.writeFileSync(path.join(taskDir, 'goal.md'), renderTemplate(goalTpl, vars), 'utf8');
   createdFiles.push('goal.md');
 
   const requiredGates = config.tiers?.[tier]?.gates || ['kickoff', 'verify'];
   if (requiredGates.includes('plan') || args['with-plan']) {
-    const planTpl = fs.readFileSync(path.join(KIT_ROOT, 'templates', 'task', 'plan.md'), 'utf8');
+    const planTpl = fs.readFileSync(resolveTemplatePath(path.join('task', 'plan.md'), lang), 'utf8');
     fs.writeFileSync(path.join(taskDir, 'plan.md'), renderTemplate(planTpl, vars), 'utf8');
     createdFiles.push('plan.md');
   }
@@ -110,6 +119,7 @@ Options:
   --repos <list>           Impacted repo(s) (default: project folder name)
   --reviewers <list>       Reviewer name(s) or "Fresh AI session"
   --with-plan              Also generate plan.md for a small task
+  --lang <en|zh>           Override template language (default: from kit.config.json)
   --dir <path>             Project root directory
   --force                  Overwrite existing task directory
 `);

@@ -7,6 +7,8 @@ description: Clarify requirements, run a 3-question sanity check, size the task 
 
 Define **what problem we are solving and how we will prove it works** before writing a single line of code.
 
+> **CLI Resolution**: Use `ai-dev-kit <cmd>` if available in `PATH`; otherwise run `node <plugin-root>/bin/ai-dev-kit.mjs <cmd>` (two levels up from this `SKILL.md`) or `npx --yes ai-dev-kit <cmd>`.
+
 ## When to Use
 
 - Starting a new feature, bugfix, or refactor.
@@ -17,7 +19,7 @@ Define **what problem we are solving and how we will prove it works** before wri
 1. **Check workspace setup**
    - Look for `.ai-kit/kit.config.json` (or `kit.config.json`) and `AGENTS.md`.
    - If not initialized yet, ask the user whether to run:
-     `ai-dev-kit init --preset solo` (or `--preset team`).
+     `ai-dev-kit init --preset solo` (add `--lang zh` for Chinese templates, or `--preset team`).
 
 2. **Clarify in one focused round**
    - Ask at most 3–5 concise questions covering: target user/problem, non-goals, edge cases, and tier sizing.
@@ -49,4 +51,5 @@ Define **what problem we are solving and how we will prove it works** before wri
    - Fix all reported errors until the check exits `0`.
    - Generate the review card:
      `ai-dev-kit card <task-id> --gate kickoff`
-   - Present the card to the user and **stop**. Do not write production code until the user approves Gate `kickoff` and you append the `pass` row to `progress.md` (`## Gate Log`).
+   - Present the card to the user and **stop**. Do not write production code until the user approves Gate `kickoff`. Once approved, record it via:
+     `ai-dev-kit gate <task-id> --gate kickoff --result pass --approver "<user>" --reason "<reason>"`
